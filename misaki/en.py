@@ -519,17 +519,22 @@ class FallbackNetwork:
         return (output_text, 1)
 
 class G2P:
-    def __init__(self, version=None, trf=False, british=False, fallback=None, unk='❓'):
+    def __init__(self, version=None, trf=False, british=False, fallback=None, unk='❓', nlp=None):
+        # nlp: a callable that cuts and tags a text as a spaCy pipeline does; None loads en_core_web_sm (or _trf)
         self.version = version
         self.british = british
+        self.nlp = G2P.load_nlp(trf) if nlp is None else nlp
+        self.lexicon = Lexicon(british)
+        self.fallback = fallback if fallback else FallbackNetwork(british)
+        self.unk = unk
+
+    @staticmethod
+    def load_nlp(trf=False):
         name = f"en_core_web_{'trf' if trf else 'sm'}"
         if not spacy.util.is_package(name):
             spacy.cli.download(name)
         components = ['transformer' if trf else 'tok2vec', 'tagger']
-        self.nlp = spacy.load(name, enable=components)
-        self.lexicon = Lexicon(british)
-        self.fallback = fallback if fallback else FallbackNetwork(british)
-        self.unk = unk
+        return spacy.load(name, enable=components)
 
     @staticmethod
     def preprocess(text):
